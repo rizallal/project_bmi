@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "527563101794",
+    "project_id": "healthmate-bmi-97e3d",
+    "storage_bucket": "healthmate-bmi-97e3d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:527563101794:android:959783a6099284d129a33b",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD05aSKjv1sPohaSJqEY9-RJbQnd_BD5JA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

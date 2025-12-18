@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'home_screen.dart';
+import 'article_detail_screen.dart';
+import 'exercise_screen.dart';
 
 class ResultScreen extends StatelessWidget {
   final double bmi;
@@ -12,13 +14,35 @@ class ResultScreen extends StatelessWidget {
     required this.category,
   });
 
+  // Data artikel kesehatan
+  final List<Map<String, String>> articles = const [
+    {
+      'title': '5 Tips Menjaga Berat Badan Ideal',
+      'description': 'Pelajari cara mudah menjaga berat badan tetap sehat dan ideal setiap hari.',
+      'image': 'https://via.placeholder.com/150',
+      'date': '2 hari yang lalu',
+    },
+    {
+      'title': 'Pentingnya Olahraga Rutin',
+      'description': 'Olahraga 30 menit sehari dapat meningkatkan kesehatan jantung dan metabolisme.',
+      'image': 'https://via.placeholder.com/150',
+      'date': '5 hari yang lalu',
+    },
+    {
+      'title': 'Panduan Pola Makan Sehat',
+      'description': 'Tips mengatur pola makan bergizi untuk hidup lebih sehat dan berenergi.',
+      'image': 'https://via.placeholder.com/150',
+      'date': '1 minggu yang lalu',
+    },
+  ];
+
   String getBMIDescription(String category) {
     switch (category) {
-      case "Kurus":
+      case "Kekurangan Berat Badan":
         return "Anda berada di bawah berat badan ideal. Cobalah untuk makan makanan bergizi seimbang dan rutin berolahraga.";
       case "Normal":
         return "Selamat! Berat badan Anda ideal. Pertahankan pola hidup sehat ini ya!";
-      case "Gemuk":
+      case "Kelebihan Berat Badan":
         return "Berat badan Anda sedikit di atas ideal. Perhatikan pola makan dan tambahkan aktivitas fisik.";
       case "Obesitas":
         return "Anda berada dalam kategori obesitas. Disarankan untuk konsultasi dengan ahli gizi dan mulai pola hidup sehat.";
@@ -65,6 +89,10 @@ class ResultScreen extends StatelessWidget {
     }
   }
 
+  bool isAbnormalBMI(String category) {
+    return category != "Normal";
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -88,7 +116,7 @@ class ResultScreen extends StatelessWidget {
                     children: [
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: IconButton(
@@ -129,7 +157,7 @@ class ResultScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: Colors.black.withOpacity(0.05),
                             blurRadius: 20,
                             offset: const Offset(0, 4),
                           ),
@@ -141,7 +169,7 @@ class ResultScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: getCategoryColor(category).withValues(alpha: 0.1),
+                              color: getCategoryColor(category).withOpacity(0.1),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -182,7 +210,7 @@ class ResultScreen extends StatelessWidget {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: getCategoryColor(category).withValues(alpha: 0.1),
+                              color: getCategoryColor(category).withOpacity(0.1),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -209,7 +237,7 @@ class ResultScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: Colors.black.withOpacity(0.05),
                             blurRadius: 20,
                             offset: const Offset(0, 4),
                           ),
@@ -269,7 +297,7 @@ class ResultScreen extends StatelessWidget {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0F73C4).withValues(alpha: 0.1),
+                                  color: const Color(0xFF0F73C4).withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -306,7 +334,7 @@ class ResultScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: Colors.black.withOpacity(0.05),
                             blurRadius: 20,
                             offset: const Offset(0, 4),
                           ),
@@ -343,6 +371,180 @@ class ResultScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+
+                    // Exercise Button (only for abnormal BMI)
+                    if (isAbnormalBMI(category)) ...[
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              PageRouteBuilder(
+                                pageBuilder: (context, animation, secondaryAnimation) => 
+                                  ExerciseScreen(category: category, bmi: bmi),
+                                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                  const begin = Offset(1.0, 0.0);
+                                  const end = Offset.zero;
+                                  const curve = Curves.easeInOutCubic;
+                                  var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+                                  var offsetAnimation = animation.drive(tween);
+                                  return SlideTransition(position: offsetAnimation, child: child);
+                                },
+                                transitionDuration: const Duration(milliseconds: 400),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.fitness_center, color: Colors.white),
+                          label: Text(
+                            "Lihat Program Latihan",
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF28A745),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 32),
+
+                    // Articles Section
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.article_outlined,
+                          color: Color(0xFF005688),
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          "Artikel Kesehatan",
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF005688),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    SizedBox(
+                      height: 200,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: articles.length,
+                        itemBuilder: (context, index) {
+                          final article = articles[index];
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                PageRouteBuilder(
+                                  pageBuilder: (context, animation, secondaryAnimation) => 
+                                    ArticleDetailScreen(article: article),
+                                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                    const begin = Offset(1.0, 0.0);
+                                    const end = Offset.zero;
+                                    const curve = Curves.easeInOutCubic;
+                                    var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+                                    var offsetAnimation = animation.drive(tween);
+                                    return SlideTransition(position: offsetAnimation, child: child);
+                                  },
+                                  transitionDuration: const Duration(milliseconds: 400),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: 280,
+                              margin: const EdgeInsets.only(right: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.05),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 100,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF005688).withOpacity(0.1),
+                                      borderRadius: const BorderRadius.only(
+                                        topLeft: Radius.circular(16),
+                                        bottomLeft: Radius.circular(16),
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.health_and_safety,
+                                      size: 50,
+                                      color: Color(0xFF005688),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            article['title']!,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: const Color(0xFF005688),
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            article['description']!,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 12,
+                                              color: Colors.grey[600],
+                                            ),
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            article['date']!,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 10,
+                                              color: Colors.grey[400],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
 

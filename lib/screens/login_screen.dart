@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/auth_service.dart';
 import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -14,6 +14,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
   String? selectedGender;
+  bool _isLoading = false;
+  final AuthService _authService = AuthService();
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -24,7 +26,55 @@ class _LoginScreenState extends State<LoginScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _showSuccess(String message, {bool isNewUser = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  isNewUser ? Icons.person_add : Icons.login,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            if (isNewUser) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Akun baru berhasil dibuat!',
+                style: GoogleFonts.poppins(fontSize: 12),
+              ),
+            ] else ...[
+              const SizedBox(height: 4),
+              Text(
+                'Riwayat BMI Anda akan ditampilkan',
+                style: GoogleFonts.poppins(fontSize: 12),
+              ),
+            ],
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.green,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -54,31 +104,62 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Jika semua validasi lolos, simpan data
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_name', _nameController.text.trim());
-    await prefs.setString('user_gender', selectedGender!);
-    await prefs.setString('user_age', _ageController.text.trim());
+    // Show loading
+    setState(() => _isLoading = true);
 
-    if (!mounted) return;
+    try {
+      print('🔵 Starting login process...');
+      
+      // Login atau Register otomatis
+      final result = await _authService.loginUser(
+        name: _nameController.text.trim(),
+        age: _ageController.text.trim(),
+        gender: selectedGender!,
+      );
 
-    // Navigate ke HomeScreen
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => 
-          const HomeScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-          var offsetAnimation = animation.drive(tween);
-          return SlideTransition(position: offsetAnimation, child: child);
-        },
-        transitionDuration: const Duration(milliseconds: 400),
-      ),
-    );
+      setState(() => _isLoading = false);
+
+      if (result['success'] == true) {
+        final isNewUser = result['isNewUser'] ?? false;
+        
+        if (isNewUser) {
+          _showSuccess('Selamat datang, ${result['name']}!', isNewUser: true);
+        } else {
+          _showSuccess('Selamat datang kembali, ${result['name']}!', isNewUser: false);
+        }
+        
+        if (!mounted) return;
+        
+        // Wait a bit for the success message to show
+        await Future.delayed(const Duration(milliseconds: 800));
+        
+        if (!mounted) return;
+        
+        // Navigate to HomeScreen
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) => 
+              const HomeScreen(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              const begin = Offset(1.0, 0.0);
+              const end = Offset.zero;
+              const curve = Curves.easeInOutCubic;
+              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+              var offsetAnimation = animation.drive(tween);
+              return SlideTransition(position: offsetAnimation, child: child);
+            },
+            transitionDuration: const Duration(milliseconds: 400),
+          ),
+        );
+      } else {
+        _showError(result['message'] ?? 'Gagal login. Silakan coba lagi.');
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Terjadi kesalahan: ${e.toString()}');
+      print('❌ Login Error: $e');
+    }
   }
 
   @override
@@ -94,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 60),
                 
-                // Header dengan icon - CENTERED
+                // Header dengan icon
                 Center(
                   child: Container(
                     padding: const EdgeInsets.all(20),
@@ -112,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 
                 const SizedBox(height: 32),
                 
-                // Title - CENTERED
+                // Title
                 Text(
                   "HealthMate",
                   textAlign: TextAlign.center,
@@ -134,16 +215,83 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 
-                const SizedBox(height: 48),
+                const SizedBox(height: 12),
+                
+                // Info text
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue[50],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue[200]!),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.blue[700], size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "Masukkan data diri Anda:",
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: Colors.blue[700],
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.fiber_manual_record, size: 6, color: Colors.blue[600]),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "Jika data sudah terdaftar, Anda akan masuk ke profil lama dengan semua riwayat BMI",
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: Colors.blue[600],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.fiber_manual_record, size: 6, color: Colors.blue[600]),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "Jika data belum ada, sistem akan membuat akun baru untuk Anda",
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: Colors.blue[600],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                
+                const SizedBox(height: 32),
 
-                // Form Fields - LEFT ALIGNED
+                // Form Fields
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildTextField(
                       controller: _nameController,
-                      label: "Nama",
+                      label: "Nama Lengkap",
                       icon: Icons.person_outline,
+                      enabled: !_isLoading,
+                      hint: "Contoh: Budi Santoso",
                     ),
                     
                     const SizedBox(height: 20),
@@ -153,6 +301,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       label: "Umur",
                       icon: Icons.calendar_today_outlined,
                       keyboardType: TextInputType.number,
+                      enabled: !_isLoading,
+                      hint: "Contoh: 25",
                     ),
                     
                     const SizedBox(height: 20),
@@ -160,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Gender Dropdown
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.grey[50],
+                        color: _isLoading ? Colors.grey[200] : Colors.grey[50],
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.grey[200]!),
                       ),
@@ -179,6 +329,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         value: selectedGender,
+                        hint: Text(
+                          "Pilih jenis kelamin",
+                          style: GoogleFonts.poppins(color: Colors.grey[400]),
+                        ),
                         items: [
                           DropdownMenuItem(
                             value: "Laki-laki",
@@ -189,7 +343,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Text("Perempuan", style: GoogleFonts.poppins()),
                           ),
                         ],
-                        onChanged: (value) {
+                        onChanged: _isLoading ? null : (value) {
                           setState(() {
                             selectedGender = value;
                           });
@@ -204,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _handleLogin,
+                        onPressed: _isLoading ? null : _handleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0061A1),
                           foregroundColor: Colors.white,
@@ -212,15 +366,38 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
+                          disabledBackgroundColor: Colors.grey[400],
                         ),
-                        child: Text(
-                          "Mulai",
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    "Memeriksa data...",
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                "Masuk / Daftar",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -240,19 +417,24 @@ class _LoginScreenState extends State<LoginScreen> {
     required String label,
     required IconData icon,
     TextInputType? keyboardType,
+    bool enabled = true,
+    String? hint,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: enabled ? Colors.grey[50] : Colors.grey[200],
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey[200]!),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
+        enabled: enabled,
         style: GoogleFonts.poppins(fontSize: 16),
         decoration: InputDecoration(
           labelText: label,
+          hintText: hint,
+          hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 14),
           labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
           prefixIcon: Icon(
             icon,
@@ -266,5 +448,12 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _ageController.dispose();
+    super.dispose();
   }
 }
